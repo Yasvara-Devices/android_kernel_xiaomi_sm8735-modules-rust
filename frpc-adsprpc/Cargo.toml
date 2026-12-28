@@ -1,0 +1,7 @@
+[package]
+name = "frpc_adsprpc"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["staticlib", "rlib"]

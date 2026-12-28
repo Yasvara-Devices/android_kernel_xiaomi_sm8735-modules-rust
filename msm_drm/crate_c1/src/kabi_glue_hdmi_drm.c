@@ -1,0 +1,15 @@
+/* Auto-generated per-TU Layer-2 Kernel ABI C glue: msm_drm_c1::hdmi_drm */
+/* Compiled with exact originating TU .o.cmd flags + -flto=thin */
+#include "/home/ireddragonicy/Data/projects/onyx/los_workspace/src/kernel/xiaomi/sm8735/include/drm/drm_atomic_state_helper.h"
+#include "/home/ireddragonicy/Data/projects/onyx/los_workspace/src/kernel/xiaomi/sm8735/include/drm/drm_bridge.h"
+#include "/home/ireddragonicy/Data/projects/onyx/los_workspace/src/kernel/xiaomi/sm8735-modules/qcom/opensource/display-drivers/msm/hdmi/hdmi_drm.h"
+
+struct drm_connector_state * __kabi_wrap_msm_drm_c1_drm_atomic_get_new_connector_state(const struct drm_atomic_commit * __kf_p0, struct drm_connector * __kf_p1) {
+    return (drm_atomic_get_new_connector_state)(__kf_p0, __kf_p1);
+}
+
+struct drm_connector_state * __kabi_wrap_msm_drm_c1_drm_atomic_get_old_connector_state(const struct drm_atomic_commit * __kf_p0, struct drm_connector * __kf_p1) {
+    return (drm_atomic_get_old_connector_state)(__kf_p0, __kf_p1);
+}
+
+/* TU hdmi_drm | 2 static-inline wrappers | 0 asm helpers | tracepoints=false */
