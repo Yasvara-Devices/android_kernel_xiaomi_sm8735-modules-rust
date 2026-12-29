@@ -3748,7 +3748,9 @@ if core::hint::unlikely((__ret_warn_on) != 0) {
                 core::ptr::write_unaligned(((&raw mut (*(obj)).ctxt_id)) as *mut u64, (*(fence)).context);
                 core::ptr::write_unaligned(((&raw mut (*(obj)).seq_no)) as *mut u64, (*(fence)).seqno);
             }
-            trace_adreno_input_hw_fence((*((*(drawobj)).context)).id, core::ptr::read_unaligned(((&raw mut (*(obj)).ctxt_id)) as *const u64), core::ptr::read_unaligned(((&raw mut (*(obj)).seq_no)) as *const u64), core::ptr::read_unaligned(((&raw mut (*(obj)).flags)) as *const u64), (if ((*((*(fence)).ops)).get_timeline_name).is_some() { (((*((*(fence)).ops)).get_timeline_name).unwrap_unchecked())(fence) } else { ((b"unknown\0".as_ptr()) as *const u8) }));
+            __rcu_read_lock();
+            trace_adreno_input_hw_fence((*((*(drawobj)).context)).id, core::ptr::read_unaligned(((&raw mut (*(obj)).ctxt_id)) as *const u64), core::ptr::read_unaligned(((&raw mut (*(obj)).seq_no)) as *const u64), core::ptr::read_unaligned(((&raw mut (*(obj)).flags)) as *const u64), dma_fence_timeline_name(fence));
+            __rcu_read_unlock();
             core::ptr::write_unaligned(((&raw mut (*(obj)).header)) as *mut u32, (((8 as u64)) as u32));
             { let __old = obj; let __nv = (__old).wrapping_offset(1); obj = __nv; __old };
         }

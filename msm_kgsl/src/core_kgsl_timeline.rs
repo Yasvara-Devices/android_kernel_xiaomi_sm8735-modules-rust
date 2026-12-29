@@ -682,7 +682,7 @@ pub unsafe extern "C" fn kgsl_ioctl_timeline_destroy(mut dev_priv: *mut kgsl_dev
     idr_remove((((&raw mut (*(device)).timelines)) as *mut idr), (((*(timeline)).id) as u64));
     spin_unlock((((&raw mut (*(device)).timelines_lock)) as *mut spinlock));
     INIT_LIST_HEAD((((&raw mut (temp))) as *mut list_head));
-    spin_lock((((&raw mut (*(timeline)).fence_lock)) as *mut spinlock));
+    let mut __fence_flags: u64 = _raw_spin_lock_irqsave(spinlock_check((((&raw mut (*(timeline)).fence_lock)) as *mut spinlock)));
     {
         { { let __v: *mut kgsl_timeline_fence = { {
 }
@@ -701,7 +701,7 @@ pub unsafe extern "C" fn kgsl_ioctl_timeline_destroy(mut dev_priv: *mut kgsl_dev
         }
     }
     list_replace_init((((&raw mut (*(timeline)).fences)) as *mut list_head), (((&raw mut (temp))) as *mut list_head));
-    spin_unlock((((&raw mut (*(timeline)).fence_lock)) as *mut spinlock));
+    spin_unlock_irqrestore((((&raw mut (*(timeline)).fence_lock)) as *mut spinlock), __fence_flags);
     spin_lock_irq((((&raw mut (*(timeline)).lock)) as *mut spinlock));
     {
         { { let __v: *mut kgsl_timeline_fence = { {

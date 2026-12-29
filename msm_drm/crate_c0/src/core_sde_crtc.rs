@@ -3350,56 +3350,129 @@ unsafe extern "C" fn _sde_crtc_set_frame_data_buffers(mut crtc: *mut drm_crtc, m
     let mut old_cnt: u32 = 0 as u32;
     let mut i: i32 = 0 as i32;
     let mut ret: i32 = 0 as i32;
-    '__lbl_exit: {
-        if (((((!(!(crtc).is_null()))) || ((!(!(cstate).is_null()))))) || ((!(!(usr).is_null())))) {
-            return;
-        }
-        sde_crtc = { {
+    if (((((!(!(crtc).is_null()))) || ((!(!(cstate).is_null()))))) || ((!(!(usr).is_null())))) {
+        return;
+    }
+    sde_crtc = { {
 }
 (((((((crtc) as *mut core::ffi::c_void)) as *mut u8).wrapping_offset((((0 as u64)) as isize).wrapping_neg()) as *mut core::ffi::c_void)) as *mut sde_crtc) };
-        ret = ((copy_from_user((((((&raw mut (ctrl))) as *mut sde_drm_frame_data_buffers_ctrl)) as *mut core::ffi::c_void), ((usr) as *const core::ffi::c_void), (16u64))) as i32);
-        if (ret) != 0 {
-            { {
+    ret = ((copy_from_user((((((&raw mut (ctrl))) as *mut sde_drm_frame_data_buffers_ctrl)) as *mut core::ffi::c_void), ((usr) as *const core::ffi::c_void), (16u64))) as i32);
+    if (ret) != 0 {
+        { {
 }
 _printk(((b"\x013[drm:%s:%d] [sde error]failed to copy frame data ctrl, ret %d\n\0".as_ptr()) as *const u8), ((b"_sde_crtc_set_frame_data_buffers\0".as_ptr()) as *const u8), (3117 as i32), ret) };
-            return;
+        return;
+    }
+    if (!(((ctrl).num_buffers) != 0)) {
+        let mut __old_bufs: [*mut sde_frame_data_buffer; 3] = [core::ptr::null_mut(); 3];
+        {
+            if drm_debug_enabled_raw((((2 as i32)) as u32)) {
+                __drm_dev_dbg((core::ptr::null_mut::<core::ffi::c_void>() as *mut _ddebug), (core::ptr::null_mut::<core::ffi::c_void>() as *const device), (0 as u32), ((b"clearing frame data buffers\0".as_ptr()) as *const u8));
+            } else {
+                (0 as i32);
+            }
         }
         spin_lock((((&raw mut (*(sde_crtc)).frame_data_lock)) as *mut spinlock));
-        if (!(((ctrl).num_buffers) != 0)) {
-            {
-                if drm_debug_enabled_raw((((2 as i32)) as u32)) {
-                    __drm_dev_dbg((core::ptr::null_mut::<core::ffi::c_void>() as *mut _ddebug), (core::ptr::null_mut::<core::ffi::c_void>() as *const device), (0 as u32), ((b"clearing frame data buffers\0".as_ptr()) as *const u8));
-                } else {
-                    (0 as i32);
+        let mut __k: usize = 0;
+        while __k < 3 {
+            __old_bufs[__k] = (*((((&raw mut ((*(sde_crtc)).frame_data).buf)) as *mut *mut sde_frame_data_buffer)).wrapping_offset(__k as isize));
+            (*((((&raw mut ((*(sde_crtc)).frame_data).buf)) as *mut *mut sde_frame_data_buffer)).wrapping_offset(__k as isize)) = core::ptr::null_mut();
+            __k += 1;
+        }
+        ((*(sde_crtc)).frame_data).cnt = 0 as u32;
+        ((*(sde_crtc)).frame_data).idx = 0 as u32;
+        spin_unlock((((&raw mut (*(sde_crtc)).frame_data_lock)) as *mut spinlock));
+        __k = 0;
+        while __k < 3 {
+            let __b = __old_bufs[__k];
+            if !__b.is_null() {
+                if !(*__b).fb.is_null() {
+                    drm_framebuffer_put((*__b).fb);
                 }
+                if !(*__b).gem.is_null() {
+                    msm_gem_put_buffer((*__b).gem);
+                }
+                kfree(__b as *const core::ffi::c_void);
             }
-            _sde_crtc_put_frame_data_buffers_from(sde_crtc, (0 as u32));
-            break '__lbl_exit;
+            __k += 1;
         }
-        if (((((ctrl).num_buffers).wrapping_add(((*(sde_crtc)).frame_data).cnt))) > ((((3 as i32)) as u32))) {
-            { {
-}
-_printk(((b"\x013[drm:%s:%d] [sde error]invalid number of buffers %d, cur num:%d\0".as_ptr()) as *const u8), ((b"_sde_crtc_set_frame_data_buffers\0".as_ptr()) as *const u8), (3131 as i32), (ctrl).num_buffers, ((*(sde_crtc)).frame_data).cnt) };
-            break '__lbl_exit;
+        return;
+    }
+    if ((ctrl).num_buffers) > (3 as u32) {
+        _printk(((b"\x013[drm:%s:%d] [sde error]invalid number of buffers %d, cur num:%d\0".as_ptr()) as *const u8), ((b"_sde_crtc_set_frame_data_buffers\0".as_ptr()) as *const u8), (3131 as i32), (ctrl).num_buffers, ((*(sde_crtc)).frame_data).cnt);
+        return;
+    }
+    let mut __new_bufs: [*mut sde_frame_data_buffer; 3] = [core::ptr::null_mut(); 3];
+    let mut __alloc_cnt: usize = 0;
+    let mut __failed: bool = false;
+    i = 0 as i32;
+    while (i as u32) < (ctrl).num_buffers {
+        let __fd: u32 = *((((&raw mut (ctrl).fds)) as *mut u32)).wrapping_offset(i as isize);
+        let __buf: *mut sde_frame_data_buffer = _kzalloc_noprof(24u64, 3264 as u32, core::mem::zeroed::<kmalloc_token_t>()) as *mut sde_frame_data_buffer;
+        if __buf.is_null() {
+            __failed = true;
+            break;
         }
+        (*__buf).fd = __fd;
+        (*__buf).fb = drm_framebuffer_lookup((*(crtc)).dev, core::ptr::null_mut::<drm_file>(), __fd);
+        if (*__buf).fb.is_null() {
+            _printk(((b"\x013[drm:%s:%d] [sde error]unable to get fb\0".as_ptr()) as *const u8), ((b"_sde_crtc_get_frame_data_buffer\0".as_ptr()) as *const u8), (3088 as i32));
+            kfree(__buf as *const core::ffi::c_void);
+            __failed = true;
+            break;
+        }
+        (*__buf).gem = msm_framebuffer_bo((*__buf).fb, 0 as i32);
+        if (*__buf).gem.is_null() {
+            _printk(((b"\x013[drm:%s:%d] [sde error]unable to get drm gem\0".as_ptr()) as *const u8), ((b"_sde_crtc_get_frame_data_buffer\0".as_ptr()) as *const u8), (3094 as i32));
+            drm_framebuffer_put((*__buf).fb);
+            kfree(__buf as *const core::ffi::c_void);
+            __failed = true;
+            break;
+        }
+        if msm_gem_get_buffer((*__buf).gem, (*(crtc)).dev, (*__buf).fb, 816u32) != 0 {
+            _printk(((b"\x013[drm:%s:%d] [sde error]unable to set buffer for fd %d\0".as_ptr()) as *const u8), ((b"_sde_crtc_set_frame_data_buffers\0".as_ptr()) as *const u8), (3138 as i32), __fd);
+            drm_framebuffer_put((*__buf).fb);
+            kfree(__buf as *const core::ffi::c_void);
+            __failed = true;
+            break;
+        }
+        __new_bufs[__alloc_cnt] = __buf;
+        __alloc_cnt += 1;
+        i = i.wrapping_add(1);
+    }
+    if !__failed {
+        spin_lock((((&raw mut (*(sde_crtc)).frame_data_lock)) as *mut spinlock));
         old_cnt = ((*(sde_crtc)).frame_data).cnt;
-        {
-            i = (0 as i32);
-            let mut __kf_first_1: bool = true;
-            '__kf_loop_1: loop {
-                if __kf_first_1 { __kf_first_1 = false; } else { { let __old = i; let __nv = (__old).wrapping_add(1); i = __nv; __old }; }
-                if !(((((i) as u32)) < ((ctrl).num_buffers))) { break '__kf_loop_1; }
-                if (_sde_crtc_get_frame_data_buffer(crtc, (*((((&raw mut (ctrl).fds)) as *mut u32)).wrapping_offset((i) as isize)))) != 0 {
-                    { {
-}
-_printk(((b"\x013[drm:%s:%d] [sde error]unable to set buffer for fd %d\0".as_ptr()) as *const u8), ((b"_sde_crtc_set_frame_data_buffers\0".as_ptr()) as *const u8), (3138 as i32), (*((((&raw mut (ctrl).fds)) as *mut u32)).wrapping_offset((i) as isize))) };
-                    _sde_crtc_put_frame_data_buffers_from(sde_crtc, old_cnt);
-                    break '__kf_loop_1;
-                }
+        if ((ctrl).num_buffers).wrapping_add(old_cnt) > (3 as u32) {
+            spin_unlock((((&raw mut (*(sde_crtc)).frame_data_lock)) as *mut spinlock));
+            _printk(((b"\x013[drm:%s:%d] [sde error]invalid number of buffers %d, cur num:%d\0".as_ptr()) as *const u8), ((b"_sde_crtc_set_frame_data_buffers\0".as_ptr()) as *const u8), (3131 as i32), (ctrl).num_buffers, old_cnt);
+            __failed = true;
+        } else {
+            let mut __k: usize = 0;
+            while __k < __alloc_cnt {
+                let __dst: usize = (old_cnt as usize) + __k;
+                (*((((&raw mut ((*(sde_crtc)).frame_data).buf)) as *mut *mut sde_frame_data_buffer)).wrapping_offset(__dst as isize)) = __new_bufs[__k];
+                __k += 1;
             }
+            ((*(sde_crtc)).frame_data).cnt = old_cnt.wrapping_add(__alloc_cnt as u32);
+            spin_unlock((((&raw mut (*(sde_crtc)).frame_data_lock)) as *mut spinlock));
+            return;
         }
-    } // label: exit
-    spin_unlock((((&raw mut (*(sde_crtc)).frame_data_lock)) as *mut spinlock));
+    }
+    let mut __k: usize = 0;
+    while __k < __alloc_cnt {
+        let __b = __new_bufs[__k];
+        if !__b.is_null() {
+            if !(*__b).fb.is_null() {
+                drm_framebuffer_put((*__b).fb);
+            }
+            if !(*__b).gem.is_null() {
+                msm_gem_put_buffer((*__b).gem);
+            }
+            kfree(__b as *const core::ffi::c_void);
+        }
+        __k += 1;
+    }
     return;
 }
 
@@ -4778,7 +4851,9 @@ _printk(((b"\x013[drm:%s:%d] [sde error]invalid input %d\n\0".as_ptr()) as *cons
                     input_hw_fence = fence;
                     {
                         if drm_debug_enabled_raw((((2 as i32)) as u32)) {
-                            __drm_dev_dbg((core::ptr::null_mut::<core::ffi::c_void>() as *mut _ddebug), (core::ptr::null_mut::<core::ffi::c_void>() as *const device), (0 as u32), ((b"input hwfence ctx:%llu seqno:%llu f:0x%lx timeline:%s\n\0".as_ptr()) as *const u8), (*(fence)).context, (*(fence)).seqno, (*(fence)).flags, (((*((*(fence)).ops)).get_timeline_name).unwrap_unchecked())(fence));
+                            rcu_read_lock();
+                            __drm_dev_dbg((core::ptr::null_mut::<core::ffi::c_void>() as *mut _ddebug), (core::ptr::null_mut::<core::ffi::c_void>() as *const device), (0 as u32), ((b"input hwfence ctx:%llu seqno:%llu f:0x%lx timeline:%s\n\0".as_ptr()) as *const u8), (*(fence)).context, (*(fence)).seqno, (*(fence)).flags, dma_fence_timeline_name(fence));
+                            rcu_read_unlock();
                         } else {
                             (0 as i32);
                         }

@@ -1024,9 +1024,15 @@ pub unsafe extern "C" fn sde_sync_put(mut fence: *mut core::ffi::c_void) {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sde_fence_dump(mut fence: *mut dma_fence) {
     let mut timeline_str: *const u8 = ((b"n/a\0".as_ptr()) as *const u8);
-    { {
-}
-_printk(((b"\x013[drm:%s:%d] [sde error]fence drv name:%s timeline name:%s seqno:0x%llx timeline:%s signaled:0x%x status:%d flags:0x%lx\n\0".as_ptr()) as *const u8), ((b"sde_fence_dump\0".as_ptr()) as *const u8), (843 as i32), (((*((*(fence)).ops)).get_driver_name).unwrap_unchecked())(fence), (((*((*(fence)).ops)).get_timeline_name).unwrap_unchecked())(fence), (*(fence)).seqno, timeline_str, (if ((*((*(fence)).ops)).signaled).is_some() { (((((*((*(fence)).ops)).signaled).unwrap_unchecked())(fence)) as u32) } else { (4294967295 as u32) }), dma_fence_get_status(fence), (*(fence)).flags) };
+    rcu_read_lock();
+    let ops = core::ptr::read_volatile(&raw const (*(fence)).ops);
+    let sig_val: u32 = if !ops.is_null() {
+        if let Some(s) = (*(ops)).signaled { (s(fence)) as u32 } else { 4294967295u32 }
+    } else {
+        1u32
+    };
+    _printk(((b"\x013[drm:%s:%d] [sde error]fence drv name:%s timeline name:%s seqno:0x%llx timeline:%s signaled:0x%x status:%d flags:0x%lx\n\0".as_ptr()) as *const u8), ((b"sde_fence_dump\0".as_ptr()) as *const u8), (843 as i32), dma_fence_driver_name(fence), dma_fence_timeline_name(fence), (*(fence)).seqno, timeline_str, sig_val, dma_fence_get_status(fence), (*(fence)).flags);
+    rcu_read_unlock();
 }
 
 // source line 846
@@ -1086,7 +1092,18 @@ _printk(((b"\x016[drm:%s:%d] spec fence bind failure status:%d\n\0".as_ptr()) as
                 }
                 rc = ((9 as i32)).wrapping_neg();
             } else {
-                if ((((*((*(fence)).ops)).signaled).is_some()) && (((((((*((*(fence)).ops)).signaled).unwrap_unchecked())(fence)) as i32)) != 0)) {
+                let __ops_signaled: bool = {
+                    rcu_read_lock();
+                    let __ops = core::ptr::read_volatile(&raw const (*(fence)).ops);
+                    let __res = if !__ops.is_null() {
+                        if let Some(s) = (*(__ops)).signaled { s(fence) } else { false }
+                    } else {
+                        true
+                    };
+                    rcu_read_unlock();
+                    __res
+                };
+                if __ops_signaled {
                     {
                         if drm_debug_enabled_raw((((2 as i32)) as u32)) {
                             { {
@@ -1116,28 +1133,26 @@ _printk(((b"\x016[drm:%s:%d] spec fence status:%d\n\0".as_ptr()) as *const u8), 
 // source line 900
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sde_sync_get_name_prefix(mut fence: *mut core::ffi::c_void) -> u32 {
-    let mut name: *const u8 = (core::ptr::null_mut::<core::ffi::c_void>() as *const u8);
-    let mut i: u32 = 0 as u32;
-    let mut prefix: u32 = 0 as u32;
-    let mut f: *mut dma_fence = ((fence) as *mut dma_fence);
-    if (!(!(fence).is_null())) {
-        return (0 as u32);
+    if fence.is_null() {
+        return 0;
     }
-    name = (((*((*(f)).ops)).get_driver_name).unwrap_unchecked())(f);
-    if (!(!(name).is_null())) {
-        return (0 as u32);
-    }
-    prefix = (0 as u32);
-    {
-        i = (0 as u32);
-        let mut __kf_first_1: bool = true;
-        '__kf_loop_1: loop {
-            if __kf_first_1 { __kf_first_1 = false; } else { { let __old = i; let __nv = (__old).wrapping_add(1); i = __nv; __nv }; }
-            if !(((((((i) as u64)) < ((4u64)))) && (((((*(name).wrapping_offset((i) as isize))) as i32)) != 0))) { break '__kf_loop_1; }
-            prefix = ((((prefix) << (((8 as i32)) as u32))) | ((((*(name).wrapping_offset((i) as isize))) as u32)));
+    let f: *mut dma_fence = fence as *mut dma_fence;
+    rcu_read_lock();
+    let name: *const u8 = dma_fence_driver_name(f);
+    let mut prefix: u32 = 0;
+    if !name.is_null() {
+        let mut i: isize = 0;
+        while i < 4 {
+            let ch = *(name.wrapping_offset(i));
+            if ch == 0 {
+                break;
+            }
+            prefix = (prefix << 8) | (ch as u32);
+            i += 1;
         }
     }
-    return prefix;
+    rcu_read_unlock();
+    prefix
 }
 
 // source line 920
@@ -1570,7 +1585,15 @@ _printk(((b"\x013[drm:%s:%d] [sde error]drm obj:%s id:%d type:0x%x done_count:%d
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sde_fence_list_dump(mut fence: *mut dma_fence, mut s: *mut *mut seq_file) {
     let mut timeline_str: *const u8 = ((b"n/a\0".as_ptr()) as *const u8);
-    seq_printf((*(s)), ((b"fence name:%s timeline name:%s seqno:0x%llx timeline:%s signaled:0x%x\n\0".as_ptr()) as *const u8), (((*((*(fence)).ops)).get_driver_name).unwrap_unchecked())(fence), (((*((*(fence)).ops)).get_timeline_name).unwrap_unchecked())(fence), (*(fence)).seqno, timeline_str, (if ((*((*(fence)).ops)).signaled).is_some() { (((((*((*(fence)).ops)).signaled).unwrap_unchecked())(fence)) as u32) } else { (4294967295 as u32) }));
+    rcu_read_lock();
+    let ops = core::ptr::read_volatile(&raw const (*(fence)).ops);
+    let sig_val: u32 = if !ops.is_null() {
+        if let Some(f) = (*(ops)).signaled { (f(fence)) as u32 } else { 4294967295u32 }
+    } else {
+        1u32
+    };
+    seq_printf((*(s)), ((b"fence name:%s timeline name:%s seqno:0x%llx timeline:%s signaled:0x%x\n\0".as_ptr()) as *const u8), dma_fence_driver_name(fence), dma_fence_timeline_name(fence), (*(fence)).seqno, timeline_str, sig_val);
+    rcu_read_unlock();
 }
 
 // source line 1313

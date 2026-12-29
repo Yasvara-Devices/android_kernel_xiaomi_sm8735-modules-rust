@@ -609,17 +609,7 @@ _printk(((b"\x016[%s-finish] %s-%d dest_cpu:%d cam_migrate:%d\n\0".as_ptr()) as 
 
 // source line 365
 unsafe extern "C" fn xmi_sched_newidle_balance(mut unused: *mut core::ffi::c_void, mut this_rq: *mut rq, mut rf: *mut rq_flags, mut pulled_task: *mut i32, mut done: *mut i32) {
-    let mut this_cpu: u32 = { {
-    __preempt_count_add((1 as i32));
-    core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
-}
-(*(((get_current()) as *mut thread_info))).cpu };
-    {
-        core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
-        if core::hint::unlikely(__preempt_count_dec_and_test()) {
-            preempt_schedule();
-        }
-    }
+    let mut this_cpu: u32 = (*(((get_current()) as *mut thread_info))).cpu;
     if (!((((msger_siwtches) & ((((2 as i32)) as u32)))) != 0)) {
         return;
     }

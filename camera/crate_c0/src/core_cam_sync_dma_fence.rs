@@ -297,7 +297,9 @@ unsafe extern "C" fn cam_dma_fence_get_fence_from_sync_file(mut fd: i32, mut dma
  };
             break '__lbl_end;
         }
-        __cam_dma_fence_init_row((((*((*(dma_fence)).ops)).get_driver_name).unwrap_unchecked())(dma_fence), dma_fence, fd, idx, ((1 as i32)) != 0);
+        __rcu_read_lock();
+        __cam_dma_fence_init_row(dma_fence_driver_name(dma_fence), dma_fence, fd, idx, ((1 as i32)) != 0);
+        __rcu_read_unlock();
         (*(dma_fence_row_idx)) = ((idx) as i32);
         { if core::hint::unlikely((((((debug_mdl) & ((17179869184 as u64)))) != 0) && ((((0 as u32)) >= (debug_priority))))) {
     { cam_print_log((3 as i32), (34 as i32), (4 as i32), ((b"cam_dma_fence_get_fence_from_sync_file\0".as_ptr()) as *const u8), (345 as i32), ((b"External dma fence with fd: %d seqno: %llu ref_cnt: %u updated in tbl\0".as_ptr()) as *const u8), fd, (*(dma_fence)).seqno, kref_read((((((&raw mut (*(dma_fence)).refcount)) as *mut kref)) as *const kref)));

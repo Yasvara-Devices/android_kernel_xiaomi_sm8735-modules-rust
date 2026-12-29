@@ -91,9 +91,6 @@ _res } }) as *mut disp_feature_client);
         __init_waitqueue_head((((&raw mut (*(client)).event_wait)) as *mut wait_queue_head), ((b"&client->event_wait\0".as_ptr()) as *const u8), (((&raw mut (__key))) as *mut lock_class_key));
     }
     memset((((((&raw mut (*(client)).disp)) as *mut disp_display_client)) as *mut core::ffi::c_void), (0 as i32), (16u64));
-    spin_lock((((&raw mut (*(df)).client_spinlock)) as *mut spinlock));
-    list_add_tail((((&raw mut (*(client)).link)) as *mut list_head), (((&raw mut (*(df)).client_list)) as *mut list_head));
-    spin_unlock((((&raw mut (*(df)).client_spinlock)) as *mut spinlock));
     INIT_LIST_HEAD((((&raw mut (*(client)).event_list)) as *mut list_head));
     {
         static mut __key: lock_class_key = unsafe { core::mem::zeroed() };
@@ -104,6 +101,9 @@ _res } }) as *mut disp_feature_client);
         __mutex_init((((&raw mut (*(client)).client_lock)) as *mut mutex), ((b"&client->client_lock\0".as_ptr()) as *const u8), (((&raw mut (__key))) as *mut lock_class_key));
     }
     (*(client)).event_space = (((4096 as i32)) as u32);
+    let mut __disp_flags: u64 = _raw_spin_lock_irqsave(spinlock_check((((&raw mut (*(df)).client_spinlock)) as *mut spinlock)));
+    list_add_tail((((&raw mut (*(client)).link)) as *mut list_head), (((&raw mut (*(df)).client_list)) as *mut list_head));
+    spin_unlock_irqrestore((((&raw mut (*(df)).client_spinlock)) as *mut spinlock), __disp_flags);
     (*(file)).private_data = ((client) as *mut core::ffi::c_void);
     return (0 as i32);
 }

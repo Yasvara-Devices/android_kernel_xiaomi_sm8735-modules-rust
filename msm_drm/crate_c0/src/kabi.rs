@@ -199,6 +199,8 @@ extern "C" {
     pub fn dma_fence_is_array(fence: *mut dma_fence) -> bool;
     #[link_name = "__kabi_wrap_msm_drm_c0_dma_fence_is_signaled"]
     pub fn dma_fence_is_signaled(fence: *mut dma_fence) -> bool;
+    pub fn dma_fence_driver_name(fence: *mut dma_fence) -> *const u8;
+    pub fn dma_fence_timeline_name(fence: *mut dma_fence) -> *const u8;
     #[link_name = "__kabi_wrap_msm_drm_c0_dma_fence_put"]
     pub fn dma_fence_put(fence: *mut dma_fence);
     #[link_name = "__kabi_wrap_msm_drm_c0_dma_fence_set_error"]

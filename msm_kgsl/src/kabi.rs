@@ -209,6 +209,10 @@ extern "C" {
     pub fn dma_fence_init64(fence: *mut dma_fence, ops: *const dma_fence_ops, lock: *mut spinlock, context: u64, seqno: u64);
     #[link_name = "__kabi_wrap_msm_kgsl_dma_fence_is_signaled"]
     pub fn dma_fence_is_signaled(fence: *mut dma_fence) -> bool;
+    pub fn __rcu_read_lock();
+    pub fn __rcu_read_unlock();
+    pub fn dma_fence_driver_name(fence: *mut dma_fence) -> *const u8;
+    pub fn dma_fence_timeline_name(fence: *mut dma_fence) -> *const u8;
     #[link_name = "__kabi_wrap_msm_kgsl_dma_fence_is_signaled_locked"]
     pub fn dma_fence_is_signaled_locked(fence: *mut dma_fence) -> bool;
     #[link_name = "__kabi_wrap_msm_kgsl_dma_fence_put"]

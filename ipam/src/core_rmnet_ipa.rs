@@ -7101,6 +7101,10 @@ _printk(((b"\x016ipa-wan %s:%d rmnet_ipa unregister_netdev\n\0".as_ptr()) as *co
                     }
                 }
             }
+            if (!(rmnet_ipa3_ctx).is_null()) && (!((*(rmnet_ipa3_ctx)).wwan_priv).is_null()) && (!(ipa3_ctx).is_null()) && ((*(ipa3_ctx)).rmnet_napi_enable) {
+                napi_disable((((&raw mut (*((*(rmnet_ipa3_ctx)).wwan_priv)).napi)) as *mut napi_struct));
+                (*(ipa3_ctx)).rmnet_napi_enable = ((0 as i32)) != 0;
+            }
             if !((if ((!(rmnet_ipa3_ctx).is_null()) && (!((*(rmnet_ipa3_ctx)).wwan_priv).is_null())) { (*((*(rmnet_ipa3_ctx)).wwan_priv)).net } else { (core::ptr::null_mut::<core::ffi::c_void>() as *mut net_device) })).is_null() {
                 unregister_netdev((if ((!(rmnet_ipa3_ctx).is_null()) && (!((*(rmnet_ipa3_ctx)).wwan_priv).is_null())) { (*((*(rmnet_ipa3_ctx)).wwan_priv)).net } else { (core::ptr::null_mut::<core::ffi::c_void>() as *mut net_device) }));
             }

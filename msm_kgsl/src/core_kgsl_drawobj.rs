@@ -241,9 +241,18 @@ _dev_err((((*(device)).dev) as *const device), ((b"       [%u] FENCE %s\n\0".as_
                         let mut retired: bool = ((0 as i32)) != 0;
                         let mut signaled: bool = ((if ((((((((1 as i32)) != 0) && (((0 as i32)) != 0))) && ((((((((&raw mut (*(fence)).flags)) as *mut u64)) as u64)) != ((0 as u64)))))) && (((0 as i32)) != 0)) { ((const_test_bit((((3 as i32)) as u64), (((((&raw mut (*(fence)).flags)) as *mut u64)) as *const u64))) as i32) } else { ((generic_test_bit((((3 as i32)) as u64), (((((&raw mut (*(fence)).flags)) as *mut u64)) as *const u64))) as i32) })) != 0;
                         let mut str: *const u8 = (core::ptr::null_mut::<core::ffi::c_void>() as *const u8);
-                        if ((((*((*(fence)).ops)).signaled).is_some()) && (((((((*((*(fence)).ops)).signaled).unwrap_unchecked())(fence)) as i32)) != 0)) {
-                            retired = ((1 as i32)) != 0;
+                        __rcu_read_lock();
+                        let __ops = core::ptr::read_volatile(&raw const (*(fence)).ops);
+                        if !__ops.is_null() {
+                            if let Some(s) = (*(__ops)).signaled {
+                                if s(fence) {
+                                    retired = true;
+                                }
+                            }
+                        } else if signaled {
+                            retired = true;
                         }
+                        __rcu_read_unlock();
                         if (!(retired)) {
                             str = ((b"not retired\0".as_ptr()) as *const u8);
                         } else {
@@ -336,7 +345,10 @@ unsafe extern "C" fn trace_syncpoint_timeline_fence(mut syncobj: *mut kgsl_drawo
             if __kf_first_1 { __kf_first_1 = false; } else { { let __old = i; let __nv = (__old).wrapping_add(1); i = __nv; __old }; }
             if !(((((i) as u32)) < (num_fences))) { break '__kf_loop_1; }
             let mut fence_name: [u8; 74] = core::mem::zeroed::<[u8; 74]>();
-            snprintf((((&raw mut (fence_name))) as *mut u8), (74u64), ((b"%s:%llu\0".as_ptr()) as *const u8), (((*((*((*(fences).wrapping_offset((i) as isize)))).ops)).get_timeline_name).unwrap_unchecked())((*(fences).wrapping_offset((i) as isize))), (*((*(fences).wrapping_offset((i) as isize)))).seqno);
+            let __fi = *(fences).wrapping_offset((i) as isize);
+            __rcu_read_lock();
+            snprintf((((&raw mut (fence_name))) as *mut u8), (74u64), ((b"%s:%llu\0".as_ptr()) as *const u8), dma_fence_timeline_name(__fi), (*(__fi)).seqno);
+            __rcu_read_unlock();
             if expire {
                 trace_syncpoint_fence_expire(syncobj, (((&raw mut (fence_name))) as *mut u8));
                 log_kgsl_syncpoint_fence_expire_event((*(((*(syncobj)).base).context)).id, (((&raw mut (fence_name))) as *mut u8));

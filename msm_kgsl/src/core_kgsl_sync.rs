@@ -326,12 +326,16 @@ _res } }) as *mut kgsl_sync_fence_event_priv);
 
 // source line 426
 unsafe extern "C" fn kgsl_sync_cancel(mut kfence: *mut kgsl_sync_fence) {
-    spin_lock((((&raw mut (*((*(kfence)).parent)).lock)) as *mut spinlock));
+    let mut __put_fence: bool = false;
+    let mut __flags: u64 = _raw_spin_lock_irqsave(spinlock_check((((&raw mut (*((*(kfence)).parent)).lock)) as *mut spinlock)));
     if (!((list_empty((((((&raw mut (*(kfence)).child_list)) as *mut list_head)) as *const list_head))) != 0)) {
         list_del_init((((&raw mut (*(kfence)).child_list)) as *mut list_head));
+        __put_fence = true;
+    }
+    spin_unlock_irqrestore((((&raw mut (*((*(kfence)).parent)).lock)) as *mut spinlock), __flags);
+    if __put_fence {
         dma_fence_put((((&raw mut (*(kfence)).fence)) as *mut dma_fence));
     }
-    spin_unlock((((&raw mut (*((*(kfence)).parent)).lock)) as *mut spinlock));
 }
 
 // source line 449
@@ -600,7 +604,9 @@ _res } }) as *mut kgsl_drawobj_sync_hw_fence);
 // source line 745
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn kgsl_get_fence_name(mut f: *mut dma_fence, mut name: *mut u8, mut max_size: u32) {
-    scnprintf(name, ((max_size) as u64), ((b"%s %s: %llu\0".as_ptr()) as *const u8), (((*((*(f)).ops)).get_driver_name).unwrap_unchecked())(f), (((*((*(f)).ops)).get_timeline_name).unwrap_unchecked())(f), (*(f)).seqno);
+    __rcu_read_lock();
+    scnprintf(name, ((max_size) as u64), ((b"%s %s: %llu\0".as_ptr()) as *const u8), dma_fence_driver_name(f), dma_fence_timeline_name(f), (*(f)).seqno);
+    __rcu_read_unlock();
 }
 
 // source line 750

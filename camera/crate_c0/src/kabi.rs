@@ -162,6 +162,9 @@ extern "C" {
     pub fn dma_fence_init(fence: *mut dma_fence, ops: *const dma_fence_ops, lock: *mut spinlock, context: u64, seqno: u64);
     #[link_name = "__kabi_wrap_camera_c0_dma_fence_is_signaled_locked"]
     pub fn dma_fence_is_signaled_locked(fence: *mut dma_fence) -> bool;
+    pub fn __rcu_read_lock();
+    pub fn __rcu_read_unlock();
+    pub fn dma_fence_driver_name(fence: *mut dma_fence) -> *const u8;
     #[link_name = "__kabi_wrap_camera_c0_dma_fence_put"]
     pub fn dma_fence_put(fence: *mut dma_fence);
     pub fn dma_fence_release(kref: *mut kref);
